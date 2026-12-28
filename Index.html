@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pothole Tracker</title>
+<style>
+  body { font-family: sans-serif; text-align: center; padding: 20px; }
+  button { font-size: 24px; padding: 16px 32px; }
+  #count { font-size: 64px; margin: 20px; }
+  li { text-align: left; }
+</style>
+</head>
+<body>
+<h1>गड्ढा ट्रैकर</h1>
+<button id="btn">स्टार्ट</button>
+<div id="count">0</div>
+<p id="status">तैयार</p>
+<ul id="list"></ul>
+
+<script>
+let running = false, count = 0, lastHit = 0, pos = null, watchId = null;
+const THRESHOLD = 6;
+
+function onMotion(e) {
+  const a = e.acceleration;
+  if (!a) return;
+  const g = Math.sqrt((a.x||0)**2 + (a.y||0)**2 + (a.z||0)**2);
+  const now = Date.now();
+  if (g > THRESHOLD && now - lastHit > 2000) {
+    lastHit = now;
+    count++;
+    document.getElementById("count").textContent = count;
+    const li = document.createElement("li");
+    const where = pos ? pos.latitude.toFixed(5) + ", " + pos.longitude.toFixed(5) : "लोकेशन नहीं";
+    li.textContent = new Date().toLocaleTimeString() + " | झटका " + g.toFixed(1) + " | " + where;
+    document.getElementById("list").prepend(li);
+  }
+}
+
+document.getElementById("btn").onclick = () => {
+  const btn = document.getElementById("btn");
+  if (!running) {
+    watchId = navigator.geolocation.watchPosition(
+      p => { pos = p.coords; },
+      err => { document.getElementById("status").textContent = "लोकेशन की इजाज़त दो"; },
+      { enableHighAccuracy: true }
+    );
+    window.addEventListener("devicemotion", onMotion);
+    btn.textContent = "स्टॉप";
+    document.getElementById("status").textContent = "रिकॉर्ड हो रहा है...";
+  } else {
+    navigator.geolocation.clearWatch(watchId);
+    window.removeEventListener("devicemotion", onMotion);
+    btn.textContent = "स्टार्ट";
+    document.getElementById("status").textContent = "रुका हुआ";
+  }
+  running = !running;
+};
+</script>
+</body>
+</html>
